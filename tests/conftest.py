@@ -5,10 +5,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 # Salma's unpacked bundle (facts2_fair_inputs/, projections/, models/*.pt) and the converted models
-SALMA = Path(os.environ.get("CVAE2_SALMA_BUNDLE", "/tmp/cvae_new/cvae_landice_models"))
-MODELS = Path(
-    os.environ.get("CVAE2_MODEL_DIR", Path.home() / "facts-workspace/data/module_specific_input_data/cvae2/models")
-)
+SALMA = Path(os.environ.get("CVAE2_SALMA_BUNDLE", ROOT / "data/cvae_landice_models"))
+MODELS = Path(os.environ.get("CVAE2_MODEL_DIR", ROOT / "data/module_specific_input_data/cvae2/models"))
 SCENARIOS = ["ssp126", "ssp245", "ssp585"]
 
 

@@ -5,7 +5,7 @@ description = "FACTS2 module: land-ice sea-level contributions from the three-la
 readme = "README.md"
 authors = [
     { name = "Connor Davis" },
-    { name = "Salma Barkaoui", email = "" },
+    { name = "Salma Barkaoui" },
 ]
 license = "MIT"
 requires-python = ">=3.12,<3.13"
