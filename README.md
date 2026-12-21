@@ -23,9 +23,9 @@ that `facts-total` 0.2.1 accepts, and input data with no pickles. The emulator c
 | Module, image and registry entries | Done |
 | Validated against the authors' 78 reference projections | Passed, to 1.8e-4 mm (native and Docker, both architectures) |
 | End to end in FACTS2 (`fair2-climate` → `cvae2-*` → `facts-total`), 8 SSPs | Passed; reruns are byte-identical and totals equal the sum of modules |
-| Model files on Zenodo | [10.5281/zenodo.25364234](https://doi.org/10.5281/zenodo.25364234) (DOI reserved; record being published) |
-| Release v0.1.0, image `ghcr.io/john-connor-117/cvae2-landice:0.1.0` | In progress |
-| facts-module-registry and docs pull requests | Pending |
+| Model files on Zenodo | Published: [10.5281/zenodo.25364234](https://doi.org/10.5281/zenodo.25364234) |
+| Release v0.1.0, image `ghcr.io/john-connor-117/cvae2-landice:0.1.0` | Released; image public |
+| facts-module-registry and docs pull requests | In review: [facts-module-registry#22](https://github.com/fact-sealevel/facts-module-registry/pull/22), [fact-sealevel.github.io#14](https://github.com/fact-sealevel/fact-sealevel.github.io/pull/14) |
 
 ## How it runs in FACTS2
 
