@@ -11,17 +11,19 @@ ROOT = Path(__file__).resolve().parents[1]
 VERSION = (ROOT / "pyproject.toml").read_text().split('version = "')[1].split('"')[0]
 IMAGE = f"ghcr.io/john-connor-117/cvae2-landice:{VERSION}"
 
-HEADER = """# CVAE2 LAND-ICE MODULE CONFIGURATION ({cmd})
-# Three-layer CVAE land-ice emulator (Barkaoui et al.), trained on PROTECT (emulandice2 tables),
-# calibrated with IMBIE (ice sheets) and GlaMBIE (glaciers). Driven by fair2-climate's climate.nc:
-# T1 surface temperature plus the two deep-ocean layers T2, T3. Years 2015-2100; baseyear >= 2015.
-# Model files are safetensors + JSON (no pickles), converted from the authors' checkpoints with
-# tools/convert_checkpoints.py in https://github.com/John-Connor-117/cvae2-landice
-#
+HEADER = """# CVAE2 {title} MODULE CONFIGURATION
+# This YAML file describes the arguments and configuration needed to run the module.
+# It is used to generate ModuleSchema objects in the facts-experiment-builder (FEB) package.
+# Based on https://github.com/John-Connor-117/cvae2-landice/blob/main/src/cvae2_landice/cli.py ({cmd} command).
+# Three-layer CVAE land-ice emulator (Barkaoui et al.), trained on PROTECT and calibrated with IMBIE (ice sheets)
+# and GlaMBIE (glaciers). Reads fair2-climate's climate.nc: surface temperature and the two deep-ocean layers.
+# Years 2015-2100; baseyear >= 2015.
+
 # Input data archive:
 # https://zenodo.org/records/25364234/files/cvae2_landice_project_data.tgz
-# https://zenodo.org/record/7478192/files/grd_fingerprints_data.tgz
+
 """
+TITLE = {"ais": "AIS (Antarctic Ice Sheet)", "gis": "GIS (Greenland Ice Sheet)", "glaciers": "GLACIERS"}
 
 
 def top_level():
@@ -36,6 +38,7 @@ def top_level():
     out = [
         {"name": n, "type": t, "source": f"metadata.{s}", "optional": n != "scenario", "help": h} for n, t, s, h in meta
     ]
+    out[1]["transform"] = "scenario_name"
     out.append(
         {
             "name": "location-file",
@@ -87,7 +90,7 @@ def inputs():
             "type": "dir",
             "source": "module_inputs.inputs.model_dir",
             "help": "Directory of converted models: <ICE>/cvae3_<region>_2100_<variant>.{safetensors,json}",
-            "filename": "models",
+            "default_value": "models",
             "mount": {"volume": "module_specific_input", "container_path": "/mnt/module_specific_in"},
         },
         {
@@ -223,11 +226,38 @@ def entry(cmd):
     }
 
 
+class Quoted(str):
+    pass
+
+
+class Dumper(yaml.SafeDumper):
+    def increase_indent(self, flow=False, indentless=False):
+        return super().increase_indent(flow, False)
+
+
+Dumper.add_representer(Quoted, lambda d, v: d.represent_scalar("tag:yaml.org,2002:str", v, style='"'))
+
+
+def quote_values(x):
+    if isinstance(x, dict):
+        return {k: quote_values(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [quote_values(v) for v in x]
+    return Quoted(x) if isinstance(x, str) else x
+
+
+def dump(cmd):
+    text = yaml.dump(quote_values(entry(cmd)), Dumper=Dumper, sort_keys=False, width=120)
+    text = text.replace("\narguments:", "\n\n# Argument specifications\narguments:")
+    text = text.replace("\nvolumes:", "\n\n# Volume specifications\nvolumes:")
+    return HEADER.format(cmd=cmd, title=TITLE[cmd]) + text
+
+
 def main():
     for cmd in COMMANDS:
         d = ROOT / "registry" / f"cvae2-{cmd}"
         d.mkdir(parents=True, exist_ok=True)
-        text = HEADER.format(cmd=cmd) + yaml.safe_dump(entry(cmd), sort_keys=False, width=110)
+        text = dump(cmd)
         (d / f"cvae2_{cmd}_module.yaml").write_text(text)
         print(d / f"cvae2_{cmd}_module.yaml")
 

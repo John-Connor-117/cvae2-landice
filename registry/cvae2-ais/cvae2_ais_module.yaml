@@ -1,191 +1,197 @@
-# CVAE2 LAND-ICE MODULE CONFIGURATION (ais)
-# Three-layer CVAE land-ice emulator (Barkaoui et al.), trained on PROTECT (emulandice2 tables),
-# calibrated with IMBIE (ice sheets) and GlaMBIE (glaciers). Driven by fair2-climate's climate.nc:
-# T1 surface temperature plus the two deep-ocean layers T2, T3. Years 2015-2100; baseyear >= 2015.
-# Model files are safetensors + JSON (no pickles), converted from the authors' checkpoints with
-# tools/convert_checkpoints.py in https://github.com/John-Connor-117/cvae2-landice
-#
+# CVAE2 AIS (Antarctic Ice Sheet) MODULE CONFIGURATION
+# This YAML file describes the arguments and configuration needed to run the module.
+# It is used to generate ModuleSchema objects in the facts-experiment-builder (FEB) package.
+# Based on https://github.com/John-Connor-117/cvae2-landice/blob/main/src/cvae2_landice/cli.py (ais command).
+# Three-layer CVAE land-ice emulator (Barkaoui et al.), trained on PROTECT and calibrated with IMBIE (ice sheets)
+# and GlaMBIE (glaciers). Reads fair2-climate's climate.nc: surface temperature and the two deep-ocean layers.
+# Years 2015-2100; baseyear >= 2015.
+
 # Input data archive:
 # https://zenodo.org/records/25364234/files/cvae2_landice_project_data.tgz
-# https://zenodo.org/record/7478192/files/grd_fingerprints_data.tgz
-module_name: cvae2-ais
-container_image: ghcr.io/john-connor-117/cvae2-landice:0.1.0
+
+module_name: "cvae2-ais"
+container_image: "ghcr.io/john-connor-117/cvae2-landice:0.1.0"
 uses_climate_file: true
 climate_file_required: true
-command: ais
-input_dir_name: cvae2
+command: "ais"
+input_dir_name: "cvae2"
+
+# Argument specifications
 arguments:
   top_level:
-  - name: pipeline-id
-    type: str
-    source: metadata.pipeline-id
-    optional: true
-    help: Unique identifier for this instance of the module
-  - name: scenario
-    type: str
-    source: metadata.scenario
-    optional: false
-    help: SSP scenario; a group in fair2-climate's climate.nc
-  - name: baseyear
-    type: int
-    source: metadata.baseyear
-    optional: true
-    help: Base year to which projections are referenced (>= 2015)
-  - name: pyear-start
-    type: int
-    source: metadata.pyear_start
-    optional: true
-    help: First projection year (>= 2015)
-  - name: pyear-end
-    type: int
-    source: metadata.pyear_end
-    optional: true
-    help: Last projection year (<= 2100)
-  - name: pyear-step
-    type: int
-    source: metadata.pyear_step
-    optional: true
-    help: Step between projection years
-  - name: location-file
-    type: str
-    source: metadata.location-file
-    optional: true
-    help: File containing name, id, lat, and lon of points for localization
-    transform: filename
-    mount:
-      volume: shared_input
-      container_path: /mnt/shared_in
+    - name: "pipeline-id"
+      type: "str"
+      source: "metadata.pipeline-id"
+      optional: true
+      help: "Unique identifier for this instance of the module"
+    - name: "scenario"
+      type: "str"
+      source: "metadata.scenario"
+      optional: false
+      help: "SSP scenario; a group in fair2-climate's climate.nc"
+      transform: "scenario_name"
+    - name: "baseyear"
+      type: "int"
+      source: "metadata.baseyear"
+      optional: true
+      help: "Base year to which projections are referenced (>= 2015)"
+    - name: "pyear-start"
+      type: "int"
+      source: "metadata.pyear_start"
+      optional: true
+      help: "First projection year (>= 2015)"
+    - name: "pyear-end"
+      type: "int"
+      source: "metadata.pyear_end"
+      optional: true
+      help: "Last projection year (<= 2100)"
+    - name: "pyear-step"
+      type: "int"
+      source: "metadata.pyear_step"
+      optional: true
+      help: "Step between projection years"
+    - name: "location-file"
+      type: "str"
+      source: "metadata.location-file"
+      optional: true
+      help: "File containing name, id, lat, and lon of points for localization"
+      transform: "filename"
+      mount:
+        volume: "shared_input"
+        container_path: "/mnt/shared_in"
   options:
-  - name: variant
-    type: str
-    source: module_inputs.options.variant
-    optional: true
-    default_value: ''
-    allowed_values:
-    - ''
-    - 3layer_cal
-    - t1only_cal
-    help: 'Empty = the authors'' defaults: AIS and GIS 3layer_cal (T1+T2+T3), GLA t1only_cal (GSAT only)'
-  - name: seed
-    type: int
-    source: module_inputs.options.seed
-    optional: false
-    default_value: 1234
-    help: Random seed; use the same value for cvae2-ais, cvae2-gis and cvae2-glaciers
-  - name: chunksize
-    type: int
-    source: module_inputs.options.chunksize
-    optional: true
-    default_value: 50
-    help: Accepted for FACTS compatibility; unused
+    - name: "variant"
+      type: "str"
+      source: "module_inputs.options.variant"
+      optional: true
+      default_value: ""
+      allowed_values:
+        - ""
+        - "3layer_cal"
+        - "t1only_cal"
+      help: "Empty = the authors' defaults: AIS and GIS 3layer_cal (T1+T2+T3), GLA t1only_cal (GSAT only)"
+    - name: "seed"
+      type: "int"
+      source: "module_inputs.options.seed"
+      optional: false
+      default_value: 1234
+      help: "Random seed; use the same value for cvae2-ais, cvae2-gis and cvae2-glaciers"
+    - name: "chunksize"
+      type: "int"
+      source: "module_inputs.options.chunksize"
+      optional: true
+      default_value: 50
+      help: "Accepted for FACTS compatibility; unused"
   fingerprint_params:
-  - name: fprint-wais-file
-    type: str
-    source: module_inputs.fingerprint_params.fprint_wais_file
-    help: WAIS fingerprint (also used for the Peninsula)
-    filename: FPRINT/fprint_wais.nc
-    mount:
-      volume: shared_input
-      container_path: /mnt/shared_in
-  - name: fprint-eais-file
-    type: str
-    source: module_inputs.fingerprint_params.fprint_eais_file
-    help: EAIS fingerprint
-    filename: FPRINT/fprint_eais.nc
-    mount:
-      volume: shared_input
-      container_path: /mnt/shared_in
+    - name: "fprint-wais-file"
+      type: "str"
+      source: "module_inputs.fingerprint_params.fprint_wais_file"
+      help: "WAIS fingerprint (also used for the Peninsula)"
+      filename: "FPRINT/fprint_wais.nc"
+      mount:
+        volume: "shared_input"
+        container_path: "/mnt/shared_in"
+    - name: "fprint-eais-file"
+      type: "str"
+      source: "module_inputs.fingerprint_params.fprint_eais_file"
+      help: "EAIS fingerprint"
+      filename: "FPRINT/fprint_eais.nc"
+      mount:
+        volume: "shared_input"
+        container_path: "/mnt/shared_in"
   inputs:
-  - name: model-dir
-    type: dir
-    source: module_inputs.inputs.model_dir
-    help: 'Directory of converted models: <ICE>/cvae3_<region>_2100_<variant>.{safetensors,json}'
-    filename: models
-    mount:
-      volume: module_specific_input
-      container_path: /mnt/module_specific_in
-  - name: climate-data-file
-    type: file
-    source: module_inputs.inputs.climate_data_file
-    help: fair2-climate climate.nc (surface temperature and two deep-ocean layers)
-    climate_step_output: output-climate-file
-    mount:
-      volume: output
-      container_path: /mnt/out
-      transform: filename
-    external_volume: true
+    - name: "model-dir"
+      type: "dir"
+      source: "module_inputs.inputs.model_dir"
+      help: "Directory of converted models: <ICE>/cvae3_<region>_2100_<variant>.{safetensors,json}"
+      default_value: "models"
+      mount:
+        volume: "module_specific_input"
+        container_path: "/mnt/module_specific_in"
+    - name: "climate-data-file"
+      type: "file"
+      source: "module_inputs.inputs.climate_data_file"
+      help: "fair2-climate climate.nc (surface temperature and two deep-ocean layers)"
+      climate_step_output: "output-climate-file"
+      mount:
+        volume: "output"
+        container_path: "/mnt/out"
+        transform: "filename"
+      external_volume: true
   outputs:
     files:
-    - name: output-gslr-file
-      type: file
-      source: module_inputs.outputs.output_gslr_file
-      filename: output-gslr-ais.nc
-      help: AIS total (WAIS+EAIS+PEN)
-      output_type: global
-      pass_to_total: true
-      optional: false
-      mount:
-        volume: output
-        container_path: /mnt/out
-        transform: filename
-    - name: output-lslr-file
-      type: file
-      source: module_inputs.outputs.output_lslr_file
-      filename: output-lslr-ais.nc
-      help: AIS total, local
-      output_type: local
-      pass_to_total: true
-      optional: true
-      mount:
-        volume: output
-        container_path: /mnt/out
-        transform: filename
-    - name: output-gslr-wais-file
-      type: file
-      source: module_inputs.outputs.output_gslr_wais_file
-      filename: output-gslr-wais.nc
-      help: WAIS (part of AIS)
-      output_type: global
-      pass_to_total: false
-      optional: true
-      mount:
-        volume: output
-        container_path: /mnt/out
-        transform: filename
-    - name: output-gslr-eais-file
-      type: file
-      source: module_inputs.outputs.output_gslr_eais_file
-      filename: output-gslr-eais.nc
-      help: EAIS (part of AIS)
-      output_type: global
-      pass_to_total: false
-      optional: true
-      mount:
-        volume: output
-        container_path: /mnt/out
-        transform: filename
-    - name: output-gslr-pen-file
-      type: file
-      source: module_inputs.outputs.output_gslr_pen_file
-      filename: output-gslr-pen.nc
-      help: Peninsula (part of AIS)
-      output_type: global
-      pass_to_total: false
-      optional: true
-      mount:
-        volume: output
-        container_path: /mnt/out
-        transform: filename
+      - name: "output-gslr-file"
+        type: "file"
+        source: "module_inputs.outputs.output_gslr_file"
+        filename: "output-gslr-ais.nc"
+        help: "AIS total (WAIS+EAIS+PEN)"
+        output_type: "global"
+        pass_to_total: true
+        optional: false
+        mount:
+          volume: "output"
+          container_path: "/mnt/out"
+          transform: "filename"
+      - name: "output-lslr-file"
+        type: "file"
+        source: "module_inputs.outputs.output_lslr_file"
+        filename: "output-lslr-ais.nc"
+        help: "AIS total, local"
+        output_type: "local"
+        pass_to_total: true
+        optional: true
+        mount:
+          volume: "output"
+          container_path: "/mnt/out"
+          transform: "filename"
+      - name: "output-gslr-wais-file"
+        type: "file"
+        source: "module_inputs.outputs.output_gslr_wais_file"
+        filename: "output-gslr-wais.nc"
+        help: "WAIS (part of AIS)"
+        output_type: "global"
+        pass_to_total: false
+        optional: true
+        mount:
+          volume: "output"
+          container_path: "/mnt/out"
+          transform: "filename"
+      - name: "output-gslr-eais-file"
+        type: "file"
+        source: "module_inputs.outputs.output_gslr_eais_file"
+        filename: "output-gslr-eais.nc"
+        help: "EAIS (part of AIS)"
+        output_type: "global"
+        pass_to_total: false
+        optional: true
+        mount:
+          volume: "output"
+          container_path: "/mnt/out"
+          transform: "filename"
+      - name: "output-gslr-pen-file"
+        type: "file"
+        source: "module_inputs.outputs.output_gslr_pen_file"
+        filename: "output-gslr-pen.nc"
+        help: "Peninsula (part of AIS)"
+        output_type: "global"
+        pass_to_total: false
+        optional: true
+        mount:
+          volume: "output"
+          container_path: "/mnt/out"
+          transform: "filename"
+
+# Volume specifications
 volumes:
   module_specific_input:
-    host_path: module_inputs.input_paths.module_specific_input_dir
-    help: Module-specific input directory (converted CVAE models)
-    container_path: /mnt/module_specific_in
+    host_path: "module_inputs.input_paths.module_specific_input_dir"
+    help: "Module-specific input directory (converted CVAE models)"
+    container_path: "/mnt/module_specific_in"
   shared_input:
-    host_path: module_inputs.input_paths.shared_input_dir
-    help: Shared input directory (fingerprints, location file)
-    container_path: /mnt/shared_in
+    host_path: "module_inputs.input_paths.shared_input_dir"
+    help: "Shared input directory (fingerprints, location file)"
+    container_path: "/mnt/shared_in"
   output:
-    host_path: module_inputs.output_paths.output_dir
-    help: Output directory
-    container_path: /mnt/out
+    host_path: "module_inputs.output_paths.output_dir"
+    help: "Output directory"
+    container_path: "/mnt/out"
